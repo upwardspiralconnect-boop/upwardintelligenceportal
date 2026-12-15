@@ -8,8 +8,13 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
-dist
+dist/
+.vercel/
 dist-ssr
+.env
+.env.*
+!.env.example
+.DS_Store
 *.local
 
 # Editor directories and files
