@@ -65,7 +65,7 @@ export default function ChatbotCard({
         }
       >
 
-        {available ? 'Get started' : 'Coming soon'}
+        {available ? 'View details' : 'Coming soon'}
         {available && <ArrowRight size={16} />}
 
       </Button>

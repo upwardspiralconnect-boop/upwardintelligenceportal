@@ -9,7 +9,7 @@ import { register } from './authApi'
 import { useAuth } from './AuthContext'
 
 export default function RegisterPage() {
-  const { setUser } = useAuth()
+  const { onSignedIn } = useAuth()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -18,8 +18,13 @@ export default function RegisterPage() {
     if (loading) return
 
     const fields = new FormData(event.currentTarget)
+    const businessName = String(fields.get('businessName') ?? '').trim()
     const password = String(fields.get('password') ?? '')
 
+    if (!businessName || !password.trim()) {
+      setError('Your business name and password cannot be blank.')
+      return
+    }
     if (password !== fields.get('confirmPassword')) {
       setError('Passwords do not match.')
       return
@@ -29,11 +34,11 @@ export default function RegisterPage() {
     setLoading(true)
     try {
       const session = await register({
-        businessName: String(fields.get('businessName') ?? ''),
+        businessName,
         email: String(fields.get('email') ?? ''),
         password,
       })
-      setUser(session)
+      onSignedIn(session)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed.')
     } finally {
@@ -45,10 +50,11 @@ export default function RegisterPage() {
     <>
       <h2 className="text-3xl font-bold">Create your account</h2>
       <p className="mt-2 text-slate-500">
-        This demo saves your account in this browser only. Use a test password.
+        Register your business to manage your AI assistants.
       </p>
       <form
         onSubmit={handleSubmit}
+        aria-busy={loading}
         onInput={() => setError('')}
         className="mt-8 space-y-5"
       >
@@ -59,6 +65,7 @@ export default function RegisterPage() {
             name="businessName"
             placeholder="Your business name"
             autoComplete="organization"
+            maxLength={255}
             required
           />
         </div>
@@ -82,6 +89,7 @@ export default function RegisterPage() {
             autoComplete="new-password"
             placeholder="At least 8 characters"
             minLength={8}
+            maxLength={128}
             required
           />
         </div>
@@ -93,6 +101,7 @@ export default function RegisterPage() {
             type="password"
             autoComplete="new-password"
             placeholder="Re-enter your password"
+            maxLength={128}
             required
           />
         </div>
