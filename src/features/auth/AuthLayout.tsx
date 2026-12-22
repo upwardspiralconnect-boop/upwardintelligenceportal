@@ -12,10 +12,10 @@ export default function AuthLayout() {
 
   return (
     <div className="grid min-h-screen md:grid-cols-2">
-      <section className="hidden flex-col justify-between bg-slate-900 p-12 text-white md:flex">
-        <Brand />
+      <section className="hidden flex-col justify-between bg-[#0e213a] p-12 text-white md:flex">
+        <Brand variant="navy" />
         <div>
-          <h1 className="max-w-lg text-5xl font-bold leading-tight">
+          <h1 className="max-w-lg text-4xl font-bold leading-tight lg:text-5xl">
             Smarter conversations.
             Better experiences.
           </h1>
