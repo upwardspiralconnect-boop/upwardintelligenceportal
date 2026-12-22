@@ -1,111 +1,98 @@
 import type { UserSession } from './types'
 
-const demoEmail = 'demo@example.com'
-
 interface Registration {
   businessName: string
   email: string
   password: string
 }
 
-// Demo accounts are local to this browser. Only the session goes into React state.
-interface LocalAccount {
-  id: string
-  businessName: string
-  passwordHash: string
-}
+type Action = 'register' | 'login' | 'me' | 'logout'
 
-function createSession(id: string, email: string, businessName: string): UserSession {
-  return {
-    userId: `user_${id}`,
-    tenantId: `tenant_${id}`,
-    email,
-    businessName,
-    role: 'tenant_admin',
-    enabledChatbotTypes: ['knowledge_assistant'],
-  }
-}
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
-function accountKey(email: string) {
-  return `upward:account:${email}`
-}
-
-function readAccount(email: string): LocalAccount | null {
-  try {
-    const value = localStorage.getItem(accountKey(email))
-    return value ? JSON.parse(value) : null
-  } catch {
-    throw new Error('Unable to read accounts from browser storage.')
-  }
-}
-
-async function hashPassword(password: string, salt: string) {
-  if (!crypto.subtle) {
-    throw new Error('Open the portal over HTTPS or localhost to use demo accounts.')
-  }
-
-  const encoder = new TextEncoder()
-  const key = await crypto.subtle.importKey(
-    'raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']
+function isSession(value: unknown): value is UserSession {
+  if (!value || typeof value !== 'object') return false
+  const user = value as Partial<UserSession>
+  return (
+    typeof user.userId === 'string' && uuid.test(user.userId) &&
+    typeof user.tenantId === 'string' && uuid.test(user.tenantId) &&
+    typeof user.email === 'string' && !!user.email &&
+    typeof user.businessName === 'string' && !!user.businessName &&
+    (user.role === 'tenant_admin' || user.role === 'tenant_user') &&
+    Array.isArray(user.enabledChatbotTypes) &&
+    user.enabledChatbotTypes.every((item) => typeof item === 'string')
   )
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: 'PBKDF2',
-      hash: 'SHA-256',
-      salt: encoder.encode(salt),
-      iterations: 600_000,
-    },
-    key,
-    256
-  )
-  return btoa(String.fromCharCode(...new Uint8Array(bits)))
 }
 
-export async function register(input: Registration): Promise<UserSession> {
-  const businessName = input.businessName.trim()
-  const email = input.email.trim().toLowerCase()
-  const { password } = input
-
-  if (!businessName) throw new Error('Enter your business name.')
-  if (!email) throw new Error('Enter your email address.')
-  if (password.length < 8 || !password.trim()) {
-    throw new Error('Choose a password of at least 8 characters that is not all spaces.')
+function errorMessage(status: number, action: Action) {
+  switch (status) {
+    case 401:
+      return 'Invalid email or password.'
+    case 403:
+      return 'This portal is not authorized to sign you in. Contact support.'
+    case 409:
+      return 'An account with this email already exists. Please sign in.'
+    case 422:
+      return action === 'register'
+        ? 'Check your business name, email and password. Use 8 to 128 characters for the password.'
+        : 'Enter a valid email and password.'
+    case 429:
+      return 'Too many requests. Wait a moment and try again.'
+    default:
+      return 'The sign-in service is unavailable. Please try again.'
   }
+}
 
-  // The random account ID also serves as a unique salt.
-  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)))
-    .map(byte => byte.toString(16).padStart(2, '0'))
-    .join('')
-  const passwordHash = await hashPassword(password, id)
-  if (email === demoEmail || readAccount(email)) {
-    throw new Error('An account with this email already exists. Please sign in.')
-  }
-
-  const account: LocalAccount = { id, businessName, passwordHash }
+async function request(action: Action, body?: object, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(65_000)
+  let response: Response
   try {
-    localStorage.setItem(accountKey(email), JSON.stringify(account))
+    response = await fetch(`/api/v1/auth/${action}`, {
+      method: action === 'me' ? 'GET' : 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      redirect: 'error',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    })
   } catch {
-    throw new Error('Unable to save your account. Check your browser storage settings.')
+    throw new Error('Cannot reach the sign-in service. Check your connection and try again.')
   }
 
-  return createSession(id, email, businessName)
+  if (response.status === 401 && action === 'me') return null
+  if (!response.ok) throw new Error(errorMessage(response.status, action))
+  if (action === 'logout' && response.status === 204) return null
+
+  const data: unknown = await response.json().catch(() => null)
+  if (action === 'logout' || !isSession(data)) {
+    throw new Error('Unexpected response from the sign-in service. Please try again.')
+  }
+  return data
 }
 
-export async function login(
-  email: string,
-  password: string
-): Promise<UserSession> {
-  const normalizedEmail = email.trim().toLowerCase()
-  if (normalizedEmail === demoEmail) {
-    if (password === 'demo123') {
-      return createSession('001', demoEmail, 'Demo Business')
-    }
-  } else {
-    const account = readAccount(normalizedEmail)
-    if (account && (await hashPassword(password, account.id)) === account.passwordHash) {
-      return createSession(account.id, normalizedEmail, account.businessName)
-    }
-  }
+export function currentUser(signal?: AbortSignal): Promise<UserSession | null> {
+  return request('me', undefined, signal)
+}
 
-  throw new Error('Invalid email or password')
+async function signIn(action: 'register' | 'login', body: object): Promise<UserSession> {
+  const profile = await request(action, body)
+  // Confirm that the browser accepted the HttpOnly cookie before opening the dashboard.
+  const session = await currentUser()
+  if (!profile || !session || session.userId !== profile.userId || session.tenantId !== profile.tenantId) {
+    throw new Error('Could not confirm your session. Enable cookies and sign in again.')
+  }
+  return session
+}
+
+export function register({ businessName, email, password }: Registration) {
+  return signIn('register', { businessName: businessName.trim(), email: email.trim(), password })
+}
+
+export function login(email: string, password: string) {
+  return signIn('login', { email: email.trim(), password })
+}
+
+export async function logout() {
+  await request('logout')
 }

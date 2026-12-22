@@ -11,7 +11,7 @@ import { useAuth } from './AuthContext'
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const { setUser } = useAuth()
+  const { onSignedIn } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -22,13 +22,12 @@ export default function LoginPage() {
     event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault()
+    if (loading) return
     setError('')
     setLoading(true)
 
     try {
-      const session = await login(email, password)
-
-      setUser(session)
+      onSignedIn(await login(email, password))
     } catch (err) {
       setError(
         err instanceof Error
@@ -50,6 +49,8 @@ export default function LoginPage() {
       </p>
       <form
         onSubmit={handleSubmit}
+        onInput={() => setError('')}
+        aria-busy={loading}
         className="mt-8 space-y-5"
       >
         <div className="space-y-2">
@@ -58,6 +59,7 @@ export default function LoginPage() {
           </Label>
           <Input
             id="email"
+            name="email"
             type="email"
             placeholder="you@company.com"
             autoComplete="email"
@@ -72,7 +74,9 @@ export default function LoginPage() {
           </Label>
           <Input
             id="password"
+            name="password"
             type="password"
+            maxLength={128}
             placeholder="Enter your password"
             autoComplete="current-password"
             value={password}
@@ -99,7 +103,7 @@ export default function LoginPage() {
           onClick={() => navigate('/register')}
           className="w-full"
         >
-          New User? Register
+          Create an account
         </Button>
       </form>
     </>
