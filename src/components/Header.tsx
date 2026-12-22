@@ -10,11 +10,11 @@ export default function Header() {
 
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
 
-        <Brand />
+        <Brand variant="header" />
 
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-4">
 
-          <span className="text-sm text-slate-600">
+          <span className="truncate text-sm text-slate-600" title={user?.businessName}>
             {user?.businessName}
           </span>
 
