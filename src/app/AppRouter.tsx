@@ -6,13 +6,13 @@ import {
 } from 'react-router'
 
 import AuthLayout from '@/features/auth/AuthLayout'
-import LoginPage from '@/features/auth/LoginPage'
 import RegisterPage from '@/features/auth/RegisterPage'
 import ProtectedRoute from '@/features/auth/ProtectedRoute'
 import DashboardPage from '@/features/dashboard/DashboardPage'
 import DashboardLayout from '@/layouts/DashboardLayout'
 import KnowledgeAssistantPage from '@/features/chatbots/knowledge-assistant/KnowledgeAssistantPage'
 import { useAuth } from '@/features/auth/AuthContext'
+import MainWebsitePage from '@/features/marketing/MainWebsitePage'
 
 function KnowledgeAssistantRoute() {
   const { user } = useAuth()
@@ -32,15 +32,13 @@ export default function AppRouter() {
   return (
     <Routes>
 
-      <Route
-        path="/"
-        element={<Navigate to="/dashboard" replace />}
-      />
+      <Route path="/" element={<MainWebsitePage />} />
 
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
+
+      <Route path="/login" element={<Navigate to="/#login" replace />} />
 
       <Route element={<ProtectedRoute />}>
 
