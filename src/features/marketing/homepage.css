@@ -1,0 +1,89 @@
+.homepage summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-nav-link {
+  position: relative;
+}
+
+.home-nav-link::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.3rem;
+  height: 2px;
+  background: #315fca;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.home-nav-link:focus-visible::after,
+.homepage details[open] > .home-nav-link::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .homepage details[open] > :is(nav, div) {
+    animation: home-menu-in 160ms ease-out;
+  }
+
+  .homepage :is(a, summary) {
+    transition: color 180ms, background-color 180ms, border-color 180ms;
+  }
+
+  .home-nav-link::after,
+  .homepage a svg,
+  .homepage header picture {
+    transition: transform 220ms ease-out;
+  }
+
+  .homepage .home-action,
+  .homepage article,
+  .assistant-preview {
+    transition: transform 240ms ease-out, box-shadow 240ms ease-out,
+      background-color 200ms, border-color 200ms, color 200ms;
+  }
+
+  .homepage .home-action:active {
+    transform: scale(0.98);
+  }
+
+  .homepage a:focus-visible svg {
+    transform: translateX(4px);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .home-nav-link:hover::after {
+      transform: scaleX(1);
+    }
+
+    .homepage header a:hover picture {
+      transform: scale(1.04);
+    }
+
+    .homepage .home-action:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px -10px rgb(16 35 63 / 45%);
+    }
+
+    .homepage article:is(:hover, :focus-within) {
+      transform: translateY(-5px);
+      box-shadow: 0 18px 36px -16px rgb(16 35 63 / 32%);
+    }
+
+    .assistant-preview:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 30px 80px rgb(49 95 202 / 20%);
+    }
+
+    .homepage a:hover svg {
+      transform: translateX(4px);
+    }
+  }
+}
+
+@keyframes home-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

@@ -9,14 +9,16 @@ import {
   MessageSquareText,
   ShieldCheck,
   Sparkles,
+  X,
   Zap,
 } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 
 import Brand from '@/components/Brand'
 import { useAuth } from '@/features/auth/AuthContext'
 import LoginPage from '@/features/auth/LoginPage'
+import './homepage.css'
 
 const solutions = [
   {
@@ -65,16 +67,50 @@ const workflow = [
 
 export default function MainWebsitePage() {
   const { user } = useAuth()
+  const header = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const listeners = new AbortController()
+    const options = { capture: true, signal: listeners.signal }
+    const openMenu = () => header.current?.querySelector<HTMLDetailsElement>('details[open]')
+
+    function dismiss(event: Event) {
+      const menu = openMenu()
+      if (!menu || !(event.target instanceof Element)) return
+      // Wait for link activation so a tap can still follow the link.
+      if (!menu.contains(event.target) || (event.type === 'click' && event.target.closest('a'))) {
+        menu.open = false
+      }
+    }
+
+    document.addEventListener('pointerdown', dismiss, options)
+    document.addEventListener('focusin', dismiss, options)
+    document.addEventListener('click', dismiss, options)
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return
+      const menu = openMenu()
+      if (!menu) return
+      menu.open = false
+      menu.querySelector('summary')?.focus()
+    }, options)
+    window.matchMedia('(min-width: 64rem)').addEventListener('change', () => {
+      const menu = openMenu()
+      if (menu) menu.open = false
+    }, options)
+
+    return () => listeners.abort()
+  }, [])
 
   useEffect(() => {
     if (window.location.hash === '#login') {
-      document.getElementById('login')?.scrollIntoView({ behavior: 'smooth' })
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.getElementById('login')?.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth' })
     }
   }, [])
 
   return (
-    <div className="min-h-screen bg-[#f7f7f2] text-[#10233f]">
-      <header className="sticky top-0 z-50 border-b border-[#10233f]/10 bg-[#f7f7f2]/95 backdrop-blur">
+    <div className="homepage min-h-screen bg-[#f7f7f2] text-[#10233f]">
+      <header ref={header} className="sticky top-0 z-50 border-b border-[#10233f]/10 bg-[#f7f7f2]/95 backdrop-blur">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-10">
           <Link to="/" aria-label="Upward Intelligence home">
             <Brand variant="header" />
@@ -82,11 +118,11 @@ export default function MainWebsitePage() {
 
           <nav className="hidden items-center gap-8 text-sm font-medium lg:flex" aria-label="Main navigation">
             <details className="group relative">
-              <summary className="flex cursor-pointer list-none items-center gap-1.5">
+              <summary className="home-nav-link flex cursor-pointer list-none items-center gap-1.5 hover:text-[#315fca]">
                 Solutions
-                <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
+                <ChevronDown size={15} className="motion-safe:transition-transform group-open:rotate-180" />
               </summary>
-              <div className="absolute left-1/2 top-10 w-80 -translate-x-1/2 rounded-2xl border border-[#10233f]/10 bg-white p-3 shadow-xl">
+              <div className="absolute left-1/2 top-10 max-h-[calc(100dvh-5rem)] w-80 -translate-x-1/2 overflow-y-auto rounded-2xl border border-[#10233f]/10 bg-white p-3 shadow-xl">
                 {solutions.map((solution) => (
                   <a
                     key={solution.title}
@@ -104,27 +140,27 @@ export default function MainWebsitePage() {
                 ))}
               </div>
             </details>
-            <a href="#how-it-works" className="hover:text-[#315fca]">How it works</a>
-            <a href="#security" className="hover:text-[#315fca]">Security</a>
-            <a href="#about" className="hover:text-[#315fca]">About</a>
+            <a href="#how-it-works" className="home-nav-link hover:text-[#315fca]">How it works</a>
+            <a href="#security" className="home-nav-link hover:text-[#315fca]">Security</a>
+            <a href="#about" className="home-nav-link hover:text-[#315fca]">About</a>
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
             {user ? (
               <Link
                 to="/dashboard"
-                className="rounded-full bg-[#10233f] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#315fca]"
+                className="home-action rounded-full bg-[#10233f] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#315fca]"
               >
                 Open portal
               </Link>
             ) : (
               <>
-                <a href="#login" className="px-3 py-2 text-sm font-semibold hover:text-[#315fca]">
+                <a href="#login" className="home-nav-link px-3 py-2 text-sm font-semibold hover:text-[#315fca]">
                   Sign in
                 </a>
                 <Link
                   to="/register"
-                  className="rounded-full bg-[#10233f] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#315fca]"
+                  className="home-action rounded-full bg-[#10233f] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#315fca]"
                 >
                   Create account
                 </Link>
@@ -132,12 +168,14 @@ export default function MainWebsitePage() {
             )}
           </div>
 
-          <details className="relative lg:hidden">
-            <summary className="list-none rounded-full border border-[#10233f]/15 p-2.5">
-              <Menu size={20} />
-              <span className="sr-only">Open navigation</span>
+          <details className="group relative lg:hidden">
+            <summary className="grid size-11 cursor-pointer list-none place-items-center rounded-full border border-[#10233f]/15 group-open:bg-white">
+              <Menu size={20} className="group-open:hidden" />
+              <X size={20} className="hidden group-open:block" />
+              <span className="sr-only group-open:hidden">Open navigation</span>
+              <span className="sr-only hidden group-open:block">Close navigation</span>
             </summary>
-            <nav className="absolute right-0 top-12 w-72 rounded-2xl border border-[#10233f]/10 bg-white p-4 shadow-xl">
+            <nav aria-label="Mobile navigation" className="absolute right-0 top-12 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-3rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[#10233f]/10 bg-white p-4 shadow-xl">
               <a href="#solutions" className="block rounded-lg px-3 py-3 hover:bg-[#f7f7f2]">Solutions</a>
               <a href="#how-it-works" className="block rounded-lg px-3 py-3 hover:bg-[#f7f7f2]">How it works</a>
               <a href="#security" className="block rounded-lg px-3 py-3 hover:bg-[#f7f7f2]">Security</a>
@@ -177,14 +215,14 @@ export default function MainWebsitePage() {
             <div className="mt-9 flex flex-wrap gap-3">
               <Link
                 to="/register"
-                className="inline-flex items-center gap-2 rounded-full bg-[#10233f] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#315fca]"
+                className="home-action inline-flex items-center gap-2 rounded-full bg-[#10233f] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#315fca]"
               >
                 Start with Knowledge Assistant
                 <ArrowRight size={17} />
               </Link>
               <a
                 href="#solutions"
-                className="inline-flex items-center rounded-full border border-[#10233f]/20 px-6 py-3.5 text-sm font-semibold hover:border-[#315fca] hover:text-[#315fca]"
+                className="home-action inline-flex items-center rounded-full border border-[#10233f]/20 px-6 py-3.5 text-sm font-semibold hover:border-[#315fca] hover:text-[#315fca]"
               >
                 Explore solutions
               </a>
@@ -196,7 +234,7 @@ export default function MainWebsitePage() {
 
           <div className="relative">
             <div className="absolute -left-8 -top-8 h-32 w-32 rounded-full bg-[#d9e8ff] blur-3xl" />
-            <div className="relative rounded-[2rem] border border-[#10233f]/10 bg-white p-5 shadow-[0_24px_80px_rgba(16,35,63,0.13)] sm:p-7">
+            <div className="assistant-preview relative rounded-[2rem] border border-[#10233f]/10 bg-white p-5 shadow-[0_24px_80px_rgba(16,35,63,0.13)] sm:p-7">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
                   <span className="grid size-10 place-items-center rounded-xl bg-[#315fca] text-white">
@@ -371,7 +409,7 @@ export default function MainWebsitePage() {
           </div>
         </section>
 
-        <section id="login" className="mx-auto max-w-7xl px-6 py-24 lg:px-10 lg:py-32">
+        <section className="mx-auto max-w-7xl px-6 py-24 lg:px-10 lg:py-32">
           <div className="grid overflow-hidden rounded-[2rem] bg-[#10233f] lg:grid-cols-[1fr_0.82fr]">
             <div className="p-8 text-white sm:p-12 lg:p-16">
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#91b7ff]">Your workspace</p>
@@ -386,14 +424,14 @@ export default function MainWebsitePage() {
                 <span className="flex items-center gap-2"><Check size={15} /> Business workspace</span>
               </div>
             </div>
-            <div className="m-3 rounded-[1.35rem] bg-white p-7 sm:p-10">
+            <div id="login" className="m-3 scroll-mt-24 rounded-[1.35rem] bg-white p-7 sm:p-10 lg:scroll-mt-36">
               {user ? (
                 <div className="flex min-h-80 flex-col justify-center">
                   <h2 className="text-3xl font-bold">Welcome back, {user.businessName}</h2>
                   <p className="mt-3 text-slate-600">Your workspace is ready.</p>
                   <Link
                     to="/dashboard"
-                    className="mt-8 inline-flex items-center justify-center gap-2 rounded-lg bg-[#315fca] px-5 py-3 text-sm font-semibold text-white hover:bg-[#244bb5]"
+                    className="home-action mt-8 inline-flex items-center justify-center gap-2 rounded-lg bg-[#315fca] px-5 py-3 text-sm font-semibold text-white hover:bg-[#244bb5]"
                   >
                     Open your portal <ArrowRight size={16} />
                   </Link>
@@ -411,10 +449,10 @@ export default function MainWebsitePage() {
           <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
             <Brand />
             <nav className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-600">
-              <a href="#solutions" className="hover:text-[#315fca]">Solutions</a>
-              <a href="#how-it-works" className="hover:text-[#315fca]">How it works</a>
-              <a href="#security" className="hover:text-[#315fca]">Security</a>
-              <Link to="/register" className="hover:text-[#315fca]">Create account</Link>
+              <a href="#solutions" className="home-nav-link hover:text-[#315fca]">Solutions</a>
+              <a href="#how-it-works" className="home-nav-link hover:text-[#315fca]">How it works</a>
+              <a href="#security" className="home-nav-link hover:text-[#315fca]">Security</a>
+              <Link to="/register" className="home-nav-link hover:text-[#315fca]">Create account</Link>
             </nav>
           </div>
           <p className="mt-10 text-xs text-slate-400">© {new Date().getFullYear()} Upward Intelligence. Built to help businesses move forward.</p>
