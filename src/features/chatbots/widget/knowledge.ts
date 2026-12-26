@@ -3,13 +3,17 @@ export interface Entry {
   answer: string
 }
 
-export interface ChatConfig {
+export interface ChatSettings {
   name: string
   greeting: string
-  faqs: Entry[]
 }
 
-export const sample: ChatConfig = {
+// Older installed snippets include their own public answers.
+export interface ChatConfig extends ChatSettings {
+  faqs?: Entry[]
+}
+
+export const sample = {
   name: 'Knowledge Assistant',
   greeting: 'Try a question about this sample account policy.',
   faqs: [
@@ -30,15 +34,16 @@ export const sample: ChatConfig = {
       answer: 'This sample policy accepts a recent utility bill or bank statement showing your name and current address.',
     },
   ],
-}
+} satisfies ChatConfig
 
-export const maxEntries = 20
+const maxEntries = 20
 export const validConfig = (value: unknown): value is ChatConfig => {
   const config = value as Partial<ChatConfig> | null
   const valid = (text: unknown, max: number) =>
     typeof text === 'string' && text.trim().length > 0 && text.length <= max
-  return valid(config?.name, 80) && valid(config?.greeting, 240)
-    && Array.isArray(config?.faqs) && config.faqs.length > 0 && config.faqs.length <= maxEntries
+  if (!config || !valid(config.name, 80) || !valid(config.greeting, 240)) return false
+  if (config.faqs === undefined) return true
+  return Array.isArray(config.faqs) && config.faqs.length > 0 && config.faqs.length <= maxEntries
     && config.faqs.every(item => valid(item?.question, 160) && valid(item?.answer, 1200) && normalize(item.question))
     && !hasDuplicateQuestions(config.faqs)
 }
@@ -47,7 +52,7 @@ function normalize(text: string) {
   return text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
 }
 
-export function hasDuplicateQuestions(faqs: Entry[]) {
+function hasDuplicateQuestions(faqs: Entry[]) {
   const questions = faqs.map(item => normalize(item.question)).filter(Boolean)
   return new Set(questions).size !== questions.length
 }
@@ -82,8 +87,8 @@ export function findAnswer(input: string, faqs: Entry[]) {
   return answer
 }
 
-export function embedCode(config: ChatConfig, origin: string) {
-  const encoded = JSON.stringify(config)
+export function embedCode({ name, greeting }: ChatSettings, origin: string) {
+  const encoded = JSON.stringify({ name, greeting })
     .replaceAll('&', '&amp;').replaceAll("'", '&#39;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replace(/[^\x20-\x7e]/gu, char => `&#${char.codePointAt(0)};`)
   return `<script async src="${origin}/widget.js" data-chat='${encoded}'></script>`

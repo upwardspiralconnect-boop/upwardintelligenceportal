@@ -18,7 +18,17 @@ test('only returns answers from the current public FAQ', () => {
   assert.equal(findAnswer('?!', faqs), undefined)
 })
 
-test('rejects empty, duplicate, malformed or oversized FAQs', () => {
+test('new embeds need only a name and greeting and never include old answers', () => {
+  const settings = { name: 'Support', greeting: 'Welcome!' }
+  assert(validConfig(settings))
+  assert(!validConfig({ ...settings, name: ' ' }))
+  assert(!validConfig({ ...settings, greeting: '' }))
+  assert(!validConfig({ name: 'Support' }))
+  const code = embedCode({ ...settings, faqs: sample.faqs }, 'https://upwardintelligence.dev')
+  assert.equal(code, `<script async src="https://upwardintelligence.dev/widget.js" data-chat='${JSON.stringify(settings)}'></script>`)
+})
+
+test('rejects empty, duplicate, malformed or oversized legacy FAQs', () => {
   assert(validConfig(sample))
   const entry = sample.faqs[0]
   for (const faqs of [[], [null], [entry, { ...entry, question: entry.question.toLowerCase().slice(0, -1) }],
