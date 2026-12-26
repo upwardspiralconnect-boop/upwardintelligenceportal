@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthContext'
+import WebsiteChatSetup from './WebsiteChatSetup'
 
 const SUPPORTED_FILE_PATTERN = /\.(pdf|doc|docx)$/i
 
@@ -53,16 +54,17 @@ export default function KnowledgeAssistantPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Link to="/dashboard" className="flex items-center gap-2 text-sm text-indigo-600">
         <ArrowLeft size={16} />
         Back to dashboard
       </Link>
       <h1 className="text-3xl font-bold">Knowledge Assistant</h1>
+      {user && <WebsiteChatSetup key={user.tenantId} business={user.businessName} tenantId={user.tenantId} />}
       <Card className="gap-3 p-6">
-        <h2 className="text-xl font-semibold wrap-anywhere">{user?.businessName}</h2>
+        <h2 className="text-xl font-semibold">Source documents</h2>
         <p className="text-slate-600">
-          Upload the files your Knowledge Assistant should use as source data.
+          File selection is a preview. Documents are not uploaded or used for website chat yet.
         </p>
 
         <form className="mt-3 space-y-4" onSubmit={handleSubmit}>

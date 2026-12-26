@@ -1,10 +1,8 @@
 import {
   ArrowRight,
-  Bot,
   BrainCircuit,
   Check,
   ChevronDown,
-  FileText,
   Menu,
   MessageSquareText,
   ShieldCheck,
@@ -18,6 +16,7 @@ import { Link } from 'react-router'
 import Brand from '@/components/Brand'
 import { useAuth } from '@/features/auth/AuthContext'
 import LoginPage from '@/features/auth/LoginPage'
+import ChatPanel from '@/features/chatbots/widget/ChatPanel'
 import './homepage.css'
 
 const solutions = [
@@ -232,44 +231,9 @@ export default function MainWebsitePage() {
             </p>
           </div>
 
-          <div className="relative">
+          <div className="relative min-w-0">
             <div className="absolute -left-8 -top-8 h-32 w-32 rounded-full bg-[#d9e8ff] blur-3xl" />
-            <div className="assistant-preview relative rounded-[2rem] border border-[#10233f]/10 bg-white p-5 shadow-[0_24px_80px_rgba(16,35,63,0.13)] sm:p-7">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-[#315fca] text-white">
-                    <Bot size={21} />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold">Knowledge Assistant</span>
-                    <span className="block text-xs text-emerald-600">● Ready to answer</span>
-                  </span>
-                </div>
-                <span className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-medium text-[#315fca]">Live preview</span>
-              </div>
-              <div className="space-y-4 py-6">
-                <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#10233f] px-4 py-3 text-sm text-white">
-                  What documents do I need for a new account?
-                </div>
-                <div className="max-w-[90%] rounded-2xl rounded-tl-sm bg-[#f1f4f8] px-4 py-4 text-sm leading-6 text-slate-700">
-                  You will need a valid ID, proof of address and your latest tax document. I can also help you prepare the full checklist.
-                </div>
-              </div>
-              <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
-                <span className="text-sm text-slate-400">Ask another question…</span>
-                <span className="ml-auto grid size-8 place-items-center rounded-lg bg-[#315fca] text-white">
-                  <ArrowRight size={15} />
-                </span>
-              </div>
-              <div className="mt-5 grid grid-cols-3 gap-2">
-                {['Policy.pdf', 'FAQ.docx', 'Website'].map((source) => (
-                  <span key={source} className="flex items-center gap-1.5 rounded-lg bg-[#f7f7f2] px-2 py-2 text-[11px] text-slate-600">
-                    <FileText size={12} />
-                    {source}
-                  </span>
-                ))}
-              </div>
-            </div>
+            <ChatPanel />
           </div>
         </section>
 
