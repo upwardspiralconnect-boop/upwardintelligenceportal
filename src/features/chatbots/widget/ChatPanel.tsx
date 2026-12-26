@@ -15,7 +15,8 @@ export default function ChatPanel({ config = sample, onClose }: ChatPanelProps) 
   const log = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const demo = config === sample
-  const available = config.faqs.length > 0
+  const faqs = config.faqs ?? []
+  const status = faqs.length === 0 ? 'Welcome' : demo && onClose ? 'Sample answers' : 'Ready to answer'
 
   useEffect(() => {
     const el = log.current
@@ -24,10 +25,12 @@ export default function ChatPanel({ config = sample, onClose }: ChatPanelProps) 
 
   function ask(question: string) {
     if (!question) return
-    const answer = findAnswer(question, config.faqs)
+    const answer = findAnswer(question, faqs)
       ?? (/^(hi|hello|hey)[!. ]*$/i.test(question)
         ? config.greeting
-        : 'I couldn’t find that in my answers. Try a suggested question or contact the team directly.')
+        : faqs.length
+          ? 'I couldn’t find that in my answers. Try a suggested question or contact the team directly.'
+          : 'I can’t answer questions yet. Please contact the team directly for help.')
     setTurns(previous => [...previous.slice(-49), { question, answer }])
     setDraft('')
   }
@@ -49,7 +52,7 @@ export default function ChatPanel({ config = sample, onClose }: ChatPanelProps) 
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold" title={config.name}>{config.name}</p>
           <p className="flex items-center gap-1.5 text-xs text-emerald-700">
-            <span className="size-1.5 rounded-full bg-emerald-500" />{!available ? 'Add a question' : demo && onClose ? 'Sample answers' : 'Ready to answer'}
+            <span className="size-1.5 rounded-full bg-emerald-500" />{status}
           </p>
         </div>
         {turns.length > 0 ? (
@@ -83,25 +86,27 @@ export default function ChatPanel({ config = sample, onClose }: ChatPanelProps) 
         ))}
       </div>
       <form onSubmit={send} className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 py-2 pr-2 pl-3 focus-within:border-[#315fca] focus-within:ring-2 focus-within:ring-blue-100">
-        <input ref={field} disabled={!available} type="text" value={draft} maxLength={500} autoComplete="off"
+        <input ref={field} type="text" value={draft} maxLength={500} autoComplete="off"
           onChange={event => setDraft(event.target.value)} aria-label="Ask a question"
           placeholder={demo || turns.length ? 'Ask another question…' : 'Ask a question…'}
           className="min-w-0 flex-1 text-base outline-none placeholder:text-slate-500 sm:text-sm" />
-        <button type="submit" aria-label="Send message" disabled={!available || !draft.trim()}
+        <button type="submit" aria-label="Send message" disabled={!draft.trim()}
           className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg bg-[#315fca] text-white hover:bg-[#244ba7] disabled:cursor-default">
           <ArrowRight size={18} />
         </button>
       </form>
-      <div aria-label="Suggested questions" role="group"
-        className={demo ? 'mt-5 grid grid-cols-3 gap-2' : 'mt-3 grid max-h-32 min-h-0 gap-1.5 overflow-y-auto overscroll-contain'}>
-        {(demo ? config.faqs.slice(0, 3) : config.faqs).map((item, index) => (
-          <button key={index} type="button" title={item.question} onClick={() => ask(item.question)}
-            className={`flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#f7f7f2] p-2 text-left text-slate-600 hover:bg-blue-50 hover:text-[#315fca] motion-safe:transition-colors ${demo ? 'text-[11px]' : 'text-xs'}`}>
-            {demo ? <FileText size={12} className="hidden shrink-0 min-[400px]:block" /> : <ArrowRight size={14} className="shrink-0" />}
-            <span className="wrap-anywhere">{demo ? sampleTopics[index] : item.question}</span>
-          </button>
-        ))}
-      </div>
+      {faqs.length > 0 && (
+        <div aria-label="Suggested questions" role="group"
+          className={demo ? 'mt-5 grid grid-cols-3 gap-2' : 'mt-3 grid max-h-32 min-h-0 gap-1.5 overflow-y-auto overscroll-contain'}>
+          {(demo ? faqs.slice(0, 3) : faqs).map((item, index) => (
+            <button key={index} type="button" title={item.question} onClick={() => ask(item.question)}
+              className={`flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#f7f7f2] p-2 text-left text-slate-600 hover:bg-blue-50 hover:text-[#315fca] motion-safe:transition-colors ${demo ? 'text-[11px]' : 'text-xs'}`}>
+              {demo ? <FileText size={12} className="hidden shrink-0 min-[400px]:block" /> : <ArrowRight size={14} className="shrink-0" />}
+              <span className="wrap-anywhere">{demo ? sampleTopics[index] : item.question}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

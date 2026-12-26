@@ -47,13 +47,12 @@ with FastAPI. Existing browser records are ignored.
 ## Embed the Knowledge Assistant
 
 1. Sign in to the production portal. Open **Dashboard → Knowledge Assistant → Website chat**.
-2. Enter the public assistant name, welcome message and up to 20 question and
-   answer pairs. Check the preview with a typed question and an unrelated one.
+2. Enter **Assistant Name** and **Welcome Message**. Check the live preview.
 3. Choose **Copy embed code**. Paste the entire script once before `</body>`
    in the client's shared template or site-wide custom footer HTML. Publish
    the site. For a single page, place it on that page only.
 4. Open the client site in a private window and try the bottom-right chat
-   button. Check both the suggested questions and text entry.
+   button. Check the assistant name and greeting.
 
 For a quick test without a portal account, this loads the sample account FAQ.
 
@@ -61,7 +60,7 @@ For a quick test without a portal account, this loads the sample account FAQ.
 <script async src="https://upwardintelligence.dev/widget.js"></script>
 ```
 
-The dashboard adds a `data-chat` attribute with the business's public FAQ.
+The dashboard adds a `data-chat` attribute with the public name and greeting.
 Keep that attribute intact. Never put credentials or private documents in it.
 Copying saves a draft in the current browser when storage is available.
 Keep a copy of the site snippet and replace it to publish edits. Other devices
@@ -69,10 +68,10 @@ do not receive the draft. A site that blocks external scripts or frames must
 allow the portal origin for the script and frame.
 
 The launcher loads `widget.html` on first open. This separate Vite entry runs
-without portal authentication. The chat matches questions locally against the
-installed FAQ, suggests questions when unsure, and holds the last 50 exchanges
-in memory until reset or page reload. No chat history is sent to the backend.
-Uploaded documents and the AI service are not connected to this widget.
+without portal authentication. New installations greet visitors and direct
+questions to the business. Automated answers are not connected yet. Older
+snippets with embedded FAQs keep matching their original answers locally until
+you replace the snippet. No chat history is sent to the backend.
 
 Run `node --experimental-strip-types --test tests/chat.test.mjs` to check
 matching, configuration validation and snippet escaping.
